@@ -9,8 +9,13 @@ output "zone_id" {
 }
 
 output "target_group_arn" {
-  description = "Target group ARN the ECS service registers tasks with."
+  description = "Target group ARN the ECS service registers tasks with. Depends on the listener rules so ECS cannot register targets before they exist (ordering lives on this one value, not on the whole module, so unrelated ALB changes do not defer lookups in the fargate module)."
   value       = aws_lb_target_group.app.arn
+
+  depends_on = [
+    aws_lb_listener_rule.app,
+    aws_lb_listener_rule.block_metrics,
+  ]
 }
 
 output "https_listener_arn" {
