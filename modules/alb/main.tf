@@ -58,6 +58,15 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.certificate_arn
 
+  # Response headers the app cannot set itself (Streamlit has no header hook).
+  # CSP is limited to frame-ancestors: the app injects inline CSS/JS, so a full
+  # script-src policy would break it. X-Frame-Options covers older browsers.
+  routing_http_response_server_enabled                                 = false
+  routing_http_response_strict_transport_security_header_value        = "max-age=31536000; includeSubDomains"
+  routing_http_response_x_content_type_options_header_value           = "nosniff"
+  routing_http_response_x_frame_options_header_value                  = "SAMEORIGIN"
+  routing_http_response_content_security_policy_header_value          = "frame-ancestors 'self'"
+
   # Default action, not the app: anything reaching this listener with a
   # Host header other than var.domain_name (the ALB's own DNS name, a
   # spoofed Host/SNI against the raw IP, etc.) lands here instead of the app.
@@ -72,9 +81,43 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-resource "aws_lb_listener_rule" "app" {
+# Streamlit serves Prometheus-style metrics (live session counts, cache sizes) to anyone.
+# Answer 403 at the edge. Must sit BELOW the app rule's number so it is evaluated first.
+resource "aws_lb_listener_rule" "block_metrics" {
   listener_arn = aws_lb_listener.https.arn
   priority     = 1
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Forbidden"
+      status_code  = "403"
+    }
+  }
+
+  condition {
+    host_header {
+      values = [var.domain_name, var.root_domain]
+    }
+  }
+
+  condition {
+    path_pattern {
+      # Streamlit registers the endpoint at BOTH of these (METRIC_ENDPOINT = st-metrics|_stcore/metrics);
+      # verified that percent-encoded / dot-segment variants do not reach the handler.
+      values = ["/_stcore/metrics", "/_stcore/metrics/*", "/st-metrics", "/st-metrics/*"]
+    }
+  }
+
+  # The app rule currently holds priority 1; it must move to 10 before this rule can take 1.
+  depends_on = [aws_lb_listener_rule.app]
+}
+
+resource "aws_lb_listener_rule" "app" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 10
 
   action {
     type             = "forward"
