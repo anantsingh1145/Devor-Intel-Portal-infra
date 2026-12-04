@@ -81,9 +81,41 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-resource "aws_lb_listener_rule" "app" {
+# Streamlit serves Prometheus-style metrics (live session counts, cache sizes) to anyone.
+# Answer 403 at the edge. Must sit BELOW the app rule's number so it is evaluated first.
+resource "aws_lb_listener_rule" "block_metrics" {
   listener_arn = aws_lb_listener.https.arn
   priority     = 1
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Forbidden"
+      status_code  = "403"
+    }
+  }
+
+  condition {
+    host_header {
+      values = [var.domain_name, var.root_domain]
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/_stcore/metrics", "/_stcore/metrics/*"]
+    }
+  }
+
+  # The app rule currently holds priority 1; it must move to 10 before this rule can take 1.
+  depends_on = [aws_lb_listener_rule.app]
+}
+
+resource "aws_lb_listener_rule" "app" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 10
 
   action {
     type             = "forward"
