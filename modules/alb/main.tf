@@ -105,7 +105,9 @@ resource "aws_lb_listener_rule" "block_metrics" {
 
   condition {
     path_pattern {
-      values = ["/_stcore/metrics", "/_stcore/metrics/*"]
+      # Streamlit registers the endpoint at BOTH of these (METRIC_ENDPOINT = st-metrics|_stcore/metrics);
+      # verified that percent-encoded / dot-segment variants do not reach the handler.
+      values = ["/_stcore/metrics", "/_stcore/metrics/*", "/st-metrics", "/st-metrics/*"]
     }
   }
 
