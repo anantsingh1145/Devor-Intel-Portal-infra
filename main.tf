@@ -169,11 +169,14 @@ module "fargate" {
   tags = local.common_tags
 
   # module.bedrock: the running task needs Bedrock invoke permission to
-  # exist before it starts. module.alb: the ALB's listener/listener rule
-  # must exist before ECS tries to register targets against its target
-  # group. Both are explicit, honest dependency edges rather than implicit
-  # ones.
-  depends_on = [module.bedrock, module.alb]
+  # exist before it starts.
+  #
+  # NOT module.alb: a module-level depends_on defers every data lookup inside
+  # this module whenever the ALB module has ANY pending change, which makes
+  # vpc_id "known after apply" and forces the service security group to be
+  # replaced. The listener-before-targets ordering is expressed on the
+  # target_group_arn output instead (see modules/alb/outputs.tf).
+  depends_on = [module.bedrock]
 }
 
 module "budget" {
