@@ -84,7 +84,9 @@ root_domain = "devor.net"
 # CloudFront in front of the ALB (lower latency from far-away networks; free tier covers the traffic).
 # Rollback: set cdn_enabled = false and apply; DNS points back at the ALB within about a minute.
 cdn_enabled = true
-# Phase 2 (later, after verifying the site through CloudFront): make the ALB refuse non-CloudFront traffic.
+# Phase 2 (a follow-up apply, after verifying the site through CloudFront): make the ALB refuse
+# non-CloudFront traffic. This also switches the app to trust CloudFront's X-Forwarded-For hop
+# (CHRONICLE_PROXY_HOPS=2), which is only safe once direct access to the ALB is closed.
 cdn_enforce = false
 
 # Recreate GoDaddy Workspace email records here - they vanish on NS switch.

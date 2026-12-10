@@ -185,8 +185,11 @@ module "fargate" {
     BEDROCK_MODEL_ID = var.bedrock_inference_profile_id
     AWS_REGION       = var.aws_region
     # Trusted proxies that append to X-Forwarded-For: ALB only = 1, CloudFront + ALB = 2.
-    # The app reads the real client IP (sign-up rate limit) from this position.
-    CHRONICLE_PROXY_HOPS = var.cdn_enabled ? "2" : "1"
+    # The app reads the real client IP (sign-up rate limit) from this position. Trust a second hop
+    # ONLY when the ALB refuses traffic that did not come through CloudFront (cdn_enforce): otherwise
+    # a client could skip CloudFront, forge X-Forwarded-For, and have the forged entry picked as its IP.
+    # Until then the limiter sees CloudFront edge addresses (coarser, but not spoofable).
+    CHRONICLE_PROXY_HOPS = var.cdn_enabled && var.cdn_enforce ? "2" : "1"
   })
   secrets = module.secrets.secret_arns
 
