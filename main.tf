@@ -106,6 +106,44 @@ module "acm" {
   tags        = local.common_tags
 }
 
+# --- CloudFront (see modules/cdn) -------------------------------------------------------------
+# Shared secret CloudFront adds to every origin request (header X-Origin-Verify).
+resource "random_password" "origin_verify" {
+  count   = var.cdn_enabled ? 1 : 0
+  length  = 40
+  special = false
+}
+
+# CloudFront needs its own certificate in us-east-1. The DNS validation records already exist
+# (ACM validation CNAMEs are identical across Regions), so none are created here.
+module "acm_cdn" {
+  count  = var.cdn_enabled ? 1 : 0
+  source = "./modules/acm"
+
+  providers = {
+    aws = aws.us_east_1
+  }
+
+  domain_name               = var.domain_name
+  root_domain               = var.root_domain
+  zone_id                   = aws_route53_zone.this.zone_id
+  create_validation_records = false
+  tags                      = local.common_tags
+}
+
+module "cdn" {
+  count  = var.cdn_enabled ? 1 : 0
+  source = "./modules/cdn"
+
+  name_prefix          = local.name_prefix
+  domain_name          = var.domain_name
+  root_domain          = var.root_domain
+  origin_domain_name   = module.alb.dns_name
+  certificate_arn      = module.acm_cdn[0].certificate_arn
+  origin_verify_secret = random_password.origin_verify[0].result
+  tags                 = local.common_tags
+}
+
 module "alb" {
   source = "./modules/alb"
 
@@ -118,6 +156,9 @@ module "alb" {
   root_domain       = var.root_domain
   target_port       = var.app_port
   health_check_path = var.health_check_path
+
+  # null = accept direct requests (phase 1). Set only when cdn_enforce is on.
+  origin_verify_secret = var.cdn_enabled && var.cdn_enforce ? random_password.origin_verify[0].result : null
 
   tags = local.common_tags
 }
@@ -143,6 +184,9 @@ module "fargate" {
   environment = merge(var.app_environment, {
     BEDROCK_MODEL_ID = var.bedrock_inference_profile_id
     AWS_REGION       = var.aws_region
+    # Trusted proxies that append to X-Forwarded-For: ALB only = 1, CloudFront + ALB = 2.
+    # The app reads the real client IP (sign-up rate limit) from this position.
+    CHRONICLE_PROXY_HOPS = var.cdn_enabled ? "2" : "1"
   })
   secrets = module.secrets.secret_arns
 

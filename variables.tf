@@ -218,3 +218,15 @@ variable "extra_dns_records" {
   }))
   default = {}
 }
+
+variable "cdn_enabled" {
+  description = "Serve the site through CloudFront (Route 53 aliases point at the distribution instead of the ALB). Set false to fall back to the ALB directly: an apply re-points DNS within about a minute."
+  type        = bool
+  default     = false
+}
+
+variable "cdn_enforce" {
+  description = "Phase 2: make the ALB reject any request that did not come through CloudFront (requires the X-Origin-Verify header). Leave false until the site has been verified through CloudFront, because flipping it before DNS has moved would answer 403 to real visitors."
+  type        = bool
+  default     = false
+}
