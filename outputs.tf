@@ -42,3 +42,8 @@ output "secret_arns" {
   description = "Map of secret name => Secrets Manager ARN created for this environment."
   value       = module.secrets.secret_arns
 }
+
+output "cdn_domain_name" {
+  description = "CloudFront distribution domain (null when cdn_enabled is false)."
+  value       = var.cdn_enabled ? module.cdn[0].domain_name : null
+}

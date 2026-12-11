@@ -22,15 +22,21 @@ resource "aws_route53_zone" "this" {
   }
 }
 
+# Where the site's hostnames point: CloudFront when enabled, otherwise straight at the ALB.
+locals {
+  site_alias_name    = var.cdn_enabled ? module.cdn[0].domain_name : module.alb.dns_name
+  site_alias_zone_id = var.cdn_enabled ? module.cdn[0].hosted_zone_id : module.alb.zone_id
+}
+
 resource "aws_route53_record" "apex" {
   zone_id = aws_route53_zone.this.zone_id
   name    = var.root_domain
   type    = "A"
 
   alias {
-    name                   = module.alb.dns_name
-    zone_id                = module.alb.zone_id
-    evaluate_target_health = true
+    name                   = local.site_alias_name
+    zone_id                = local.site_alias_zone_id
+    evaluate_target_health = !var.cdn_enabled # CloudFront aliases must not evaluate target health
   }
 }
 
@@ -40,9 +46,9 @@ resource "aws_route53_record" "www" {
   type    = "A"
 
   alias {
-    name                   = module.alb.dns_name
-    zone_id                = module.alb.zone_id
-    evaluate_target_health = true
+    name                   = local.site_alias_name
+    zone_id                = local.site_alias_zone_id
+    evaluate_target_health = !var.cdn_enabled # CloudFront aliases must not evaluate target health
   }
 }
 

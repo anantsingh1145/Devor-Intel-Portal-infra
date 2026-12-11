@@ -144,4 +144,15 @@ resource "aws_lb_listener_rule" "app" {
       values = [var.domain_name, var.root_domain]
     }
   }
+
+  # Phase 2: only traffic that came through CloudFront (it adds this header) reaches the app.
+  dynamic "condition" {
+    for_each = var.origin_verify_secret == null ? [] : [1]
+    content {
+      http_header {
+        http_header_name = "X-Origin-Verify"
+        values           = [var.origin_verify_secret]
+      }
+    }
+  }
 }

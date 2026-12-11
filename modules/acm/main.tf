@@ -14,9 +14,9 @@ resource "aws_acm_certificate" "this" {
 }
 
 resource "aws_route53_record" "validation" {
-  for_each = {
+  for_each = var.create_validation_records ? {
     for o in aws_acm_certificate.this.domain_validation_options : o.domain_name => o
-  }
+  } : {}
 
   zone_id         = var.zone_id
   name            = each.value.resource_record_name
@@ -28,7 +28,7 @@ resource "aws_route53_record" "validation" {
 
 resource "aws_acm_certificate_validation" "this" {
   certificate_arn         = aws_acm_certificate.this.arn
-  validation_record_fqdns = [for r in aws_route53_record.validation : r.fqdn]
+  validation_record_fqdns = var.create_validation_records ? [for r in aws_route53_record.validation : r.fqdn] : null
 
   # Fail fast if the registrar nameservers haven't been switched yet.
   timeouts {

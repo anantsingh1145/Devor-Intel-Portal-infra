@@ -49,3 +49,10 @@ variable "root_domain" {
   description = "Apex domain (e.g. \"devor.net\") also routed to the app, alongside domain_name."
   type        = string
 }
+
+variable "origin_verify_secret" {
+  description = "When set, the app listener rule only forwards requests carrying header X-Origin-Verify with this value (i.e. requests that came through CloudFront). null disables the check."
+  type        = string
+  default     = null
+  sensitive   = true
+}

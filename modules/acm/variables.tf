@@ -18,3 +18,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "create_validation_records" {
+  description = "Create the Route 53 DNS validation records. Set false for a second certificate for the same names in the same account (e.g. the us-east-1 CloudFront cert): ACM validation CNAMEs are identical across Regions, so the records created for the first certificate already validate it, and a second resource managing the same record would delete it on destroy."
+  type        = bool
+  default     = true
+}
