@@ -83,6 +83,14 @@ resource "aws_lb_listener" "https" {
 
 # Streamlit serves Prometheus-style metrics (live session counts, cache sizes) to anyone.
 # Answer 403 at the edge. Must sit BELOW the app rule's number so it is evaluated first.
+locals {
+  # Streamlit serves the metrics at both /_stcore/metrics and /st-metrics (METRIC_ENDPOINT).
+  # Two wildcard patterns cover both, plus trailing-slash forms. Verified locally that percent-encoded
+  # and dot-segment variants never reach the handler.
+  metrics_paths = ["/_stcore/metrics*", "/st-metrics*"]
+  rule_hosts    = [var.domain_name, var.root_domain]
+}
+
 resource "aws_lb_listener_rule" "block_metrics" {
   listener_arn = aws_lb_listener.https.arn
   priority     = 1
@@ -99,15 +107,22 @@ resource "aws_lb_listener_rule" "block_metrics" {
 
   condition {
     host_header {
-      values = [var.domain_name, var.root_domain]
+      values = local.rule_hosts
     }
   }
 
   condition {
     path_pattern {
-      # Streamlit registers the endpoint at BOTH of these (METRIC_ENDPOINT = st-metrics|_stcore/metrics);
-      # verified that percent-encoded / dot-segment variants do not reach the handler.
-      values = ["/_stcore/metrics", "/_stcore/metrics/*", "/st-metrics", "/st-metrics/*"]
+      values = local.metrics_paths
+    }
+  }
+
+  # An ALB rule accepts at most 5 condition values IN TOTAL (not adjustable), counting every value of
+  # every condition. AWS only enforces it at apply time, so check it at plan time.
+  lifecycle {
+    precondition {
+      condition     = length(local.rule_hosts) + length(local.metrics_paths) <= 5
+      error_message = "An ALB listener rule can hold at most 5 condition values in total; this rule has ${length(local.rule_hosts) + length(local.metrics_paths)}."
     }
   }
 
