@@ -12,8 +12,15 @@ app_port          = 8501
 health_check_path = "/"
 image_tag         = "latest"
 
-task_cpu      = 512
-task_memory   = 1024
+# 1 vCPU / 2 GB. Mumbai on-demand list price for this size is about $38/month; at AWS's "up to 70%"
+# Spot discount it is about $11/month versus $19 for the old 0.5 vCPU / 1 GB on regular Fargate. It
+# BREAKS EVEN at a 50% discount, and the real Mumbai Spot price is not published in the pricing API,
+# so check Cost Explorer (ECS, daily) a few days after applying. For a saving that holds at any
+# discount, use task_cpu = 512 / task_memory = 1024 (about $6/month at 70%).
+# The extra CPU matters because a page render peaked at 82% of the old 0.5 vCPU (measured over 14 days);
+# memory peaked at 56% of 1 GB, so 2 GB (the minimum for 1 vCPU) is ample.
+task_cpu      = 1024
+task_memory   = 2048
 desired_count = 1
 
 container_mount_path = "/data"
@@ -55,13 +62,19 @@ bedrock_foundation_model_id  = "anthropic.claude-haiku-4-5-20251001-v1:0"
 # --- Autoscaling ---
 enable_autoscaling       = true
 autoscaling_min_capacity = 1
-autoscaling_max_capacity = 2
+# One task only: the container runs the scheduler (daily/weekly emails) and a SQLite file on EFS,
+# neither of which tolerates two copies. Autoscaling never triggered in 14 days of metrics.
+autoscaling_max_capacity = 1
 autoscaling_cpu_target   = 65
 
-# Keep one task on regular Fargate (fargate_base = 1 in modules/fargate) and
-# mix in Spot for the rest — a cost/reliability middle ground since this is
-# currently the only environment.
-fargate_spot_weight = 50
+# Run on Fargate Spot (about 70% cheaper than regular Fargate). AWS can reclaim a Spot task with a
+# 2-minute warning; ECS then starts a replacement, which means roughly a minute of downtime now and
+# then. There is no automatic fallback to regular Fargate if Spot capacity is unavailable, so if
+# the site ever fails to come back, set fargate_weight = 100 / fargate_base = 1 / fargate_spot_weight = 0
+# and apply (about 5 minutes).
+fargate_weight      = 0
+fargate_base        = 0
+fargate_spot_weight = 1
 
 # --- Observability ---
 container_insights_enabled = false

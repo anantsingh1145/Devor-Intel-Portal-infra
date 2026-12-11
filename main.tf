@@ -93,6 +93,8 @@ module "ecs" {
 
   name                       = "${local.name_prefix}-cluster"
   container_insights_enabled = var.container_insights_enabled
+  fargate_weight             = var.fargate_weight
+  fargate_base               = var.fargate_base
   fargate_spot_weight        = var.fargate_spot_weight
   tags                       = local.common_tags
 }
@@ -159,6 +161,8 @@ module "fargate" {
   efs_access_point_id  = module.efs.access_point_id
   container_mount_path = var.container_mount_path
 
+  fargate_weight      = var.fargate_weight
+  fargate_base        = var.fargate_base
   fargate_spot_weight = var.fargate_spot_weight
 
   enable_autoscaling       = var.enable_autoscaling
