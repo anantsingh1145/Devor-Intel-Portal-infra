@@ -129,6 +129,18 @@ variable "autoscaling_cpu_target" {
   default     = 60
 }
 
+variable "fargate_weight" {
+  description = "Relative weight for regular FARGATE capacity. 0 together with fargate_base = 0 runs everything on Spot."
+  type        = number
+  default     = 100
+}
+
+variable "fargate_base" {
+  description = "Tasks that always run on regular FARGATE before Spot is used. 0 = none."
+  type        = number
+  default     = 1
+}
+
 variable "fargate_spot_weight" {
   description = "Relative weight for FARGATE_SPOT capacity in the cluster/service placement strategy. Set > 0 in cost-sensitive, non-prod environments; keep 0 in prod for reliability."
   type        = number

@@ -103,6 +103,10 @@ module "fargate_service" {
 
   desired_count = var.desired_count
 
+  # A replacement task (after a Spot reclaim or a deploy) needs a moment to start Streamlit and pass
+  # the ALB health check; don't let ECS kill it for "unhealthy" while it is still booting.
+  health_check_grace_period_seconds = 60
+
   capacity_provider_strategy = {
     FARGATE = {
       capacity_provider = "FARGATE"

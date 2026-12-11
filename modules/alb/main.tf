@@ -18,13 +18,20 @@ resource "aws_lb_target_group" "app" {
   vpc_id      = var.vpc_id
   target_type = "ip"
 
+  # Connections on a stopping task are dropped after 30 s instead of the default 300 s, so a
+  # replaced task takes over (and deploys finish) much sooner. Streamlit sessions reconnect.
+  deregistration_delay = 30
+
+  # Probe every 10 s (was 30 s) so a replacement task is registered ~20 s after it starts instead of
+  # ~60 s. unhealthy_threshold 5 keeps the same ~50 s tolerance for a busy moment before pulling a
+  # task out. The path is the static shell, so these probes are cheap.
   health_check {
     path                = var.health_check_path
     matcher             = "200-399"
-    interval            = 30
+    interval            = 10
     timeout             = 5
     healthy_threshold   = 2
-    unhealthy_threshold = 3
+    unhealthy_threshold = 5
   }
 
   tags = var.tags
