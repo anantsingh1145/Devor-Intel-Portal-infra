@@ -133,7 +133,7 @@ jobs:
         with:
           name: tfplan-devor
           path: tfplan.gpg
-          retention-days: 5
+          retention-days: 14   # the apply job waits for approval; 5 days expired once (plan artifact not found)
 
   terraform-apply:
     name: Terraform Apply
