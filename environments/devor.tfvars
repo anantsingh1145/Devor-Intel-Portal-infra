@@ -26,12 +26,12 @@ desired_count = 1
 container_mount_path = "/data"
 
 app_environment = {
-  # chronicle@devor.net is GoDaddy Workspace Email — smtpout.secureserver.net
+  # radar@devor.net is GoDaddy Workspace Email — smtpout.secureserver.net
   # authenticates with that mailbox's regular password (no separate app
   # password for this product, unlike Gmail/Microsoft 365).
   SMTP_HOST        = "smtpout.secureserver.net"
   SMTP_PORT        = "587"
-  SMTP_USER        = "chronicle@devor.net"
+  SMTP_USER        = "radar@devor.net"
   EMAIL_RECIPIENTS = "you@example.com"
   # Points the app's SQLite file at the EFS mount (container_mount_path
   # above) so chronicle.db survives task restarts/redeploys.
