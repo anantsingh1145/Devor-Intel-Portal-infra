@@ -100,7 +100,7 @@ cdn_enabled = true
 # Phase 2 (a follow-up apply, after verifying the site through CloudFront): make the ALB refuse
 # non-CloudFront traffic. This also switches the app to trust CloudFront's X-Forwarded-For hop
 # (CHRONICLE_PROXY_HOPS=2), which is only safe once direct access to the ALB is closed.
-cdn_enforce = false
+cdn_enforce = true
 
 # Recreate GoDaddy Workspace email records here - they vanish on NS switch.
 # Verify against GoDaddy's DNS page before switching nameservers.
